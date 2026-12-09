@@ -9,4 +9,6 @@ description = "Repo-local allowlist for gitleaks false positives"
 # The Discord user id in ocx-mirror-generated workflows is a ping target, not a credential.
 regexTarget = "line"
 regexes = ['''OCX_MIRROR_DISCORD_USER_ID: "\d+"''']
-paths = []
+# ccache-storage-oci-os's smoke test embeds a throwaway 1024-bit RSA key: the helper parses the
+# OCI api_key private key at startup, so the test needs a parseable one. It protects nothing.
+paths = ['''ccache-storage-oci-os/tests/smoke\.star''']

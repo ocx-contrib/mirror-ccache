@@ -1,0 +1,121 @@
+extends: ../mirror-base.yml
+
+name: ccache-storage-redis
+
+# Logical index package `ccache/ccache-storage-redis` at the physical path
+# `ghcr.io/ocx-contrib/ccache/ccache-storage-redis` — slash segments, never hyphen-flattened.
+# The first segment must be this repo's own GitHub owner: GITHUB_TOKEN only
+# authorises packages owned by the repo the workflow runs in.
+#
+# Upstream's repo is `ccache/ccache-storage-redis`; the package takes the helper's own name
+# (`ccache-storage-<scheme>`, the name ccache itself looks for on disk), under
+# the org namespace `ccache` shared with the sibling `ccache/ccache`.
+target:
+  registry: ghcr.io
+  repository: ocx-contrib/ccache/ccache-storage-redis
+
+source:
+  type: github_release
+  owner: ccache
+  repo: ccache-storage-redis
+  # Strict three-component tags only. Upstream tags minors WITHOUT a patch
+  # segment (v0.2, v0.1) and ocx-mirror cannot publish those — measured with
+  # `ocx-mirror package pipeline plan` (2026-12-09) on this spec with a
+  # permissive `^v(?P<version>\d+\.\d+(\.\d+)?)$` pattern (the jqlang/jq
+  # precedent): the two-component tags never appear in the plan at ANY
+  # `versions.min`, so the optional third segment buys nothing and is not used.
+  # See the `versions:` block for what that means going forward.
+  tag_pattern: "^v(?P<version>\\d+\\.\\d+\\.\\d+)$"
+
+# ─── libc gate (Phase 3.5) — the evidence, not the conclusion ───────────────
+#
+# Go binary, one Linux build per arch. Measured on ccache-storage-redis-0.2.1-linux-*:
+#
+#   readelf -hW  → Type: EXEC (Executable file), Machine: X86-64 / AArch64
+#   readelf -lW  | grep INTERP   → (none)      (both arches)
+#   readelf -dW  | grep NEEDED   → (none)      (both arches; no .dynamic section)
+#
+# No PT_INTERP, no dynamic section, no DT_NEEDED: fully static on amd64 AND
+# arm64, so the artifact requires nothing of the host and both Linux keys are
+# BARE — no `+libc.*` suffix. Upstream publishes no musl/gnu split. The
+# container legs (ubuntu + alpine + fedora) live in ../mirror-base.yml and are
+# what turn the bare claim into evidence; this spec does not restate
+# `platforms:`.
+#
+# darwin assets are THIN per-arch Mach-O (not universal like ccache's): the
+# 64-bit magic `cffaedfe` with cputype 0x01000007 (x86_64) in the darwin-amd64
+# archive and 0x0100000c (arm64) in darwin-arm64. The inherited darwin/amd64
+# leg runs `arch -x86_64` on macos-15 — still correct for a thin x86_64
+# binary (it is what makes Rosetta 2 execute it at all); here the prefix is
+# not slice-selection, just the Intel runner emulation. windows/*: PE machine
+# 0x8664 (amd64) / 0xaa64 (arm64).
+#
+# ─── Scope (verified against every in-range release: v0.2.1) ─────────────────
+#
+# Resolution verified BOTH ways via `gh api repos/ccache/ccache-storage-redis/releases`:
+# for each in-range release each of the six patterns below matches EXACTLY one
+# asset (a pattern matching zero is silently skipped — a green run with a
+# missing platform). Upstream also publishes, and this mirror does not carry:
+#   ccache-storage-redis-*-linux-riscv64.tar.gz, -linux-s390x.tar.gz  — no GHA runner
+# The anchored ^…$ regexes keep those out.
+assets:
+  linux/amd64:
+    - "^ccache-storage-redis-.*-linux-amd64\\.tar\\.gz$"
+  linux/arm64:
+    - "^ccache-storage-redis-.*-linux-arm64\\.tar\\.gz$"
+  darwin/amd64:
+    - "^ccache-storage-redis-.*-darwin-amd64\\.tar\\.gz$"
+  darwin/arm64:
+    - "^ccache-storage-redis-.*-darwin-arm64\\.tar\\.gz$"
+  windows/amd64:
+    - "^ccache-storage-redis-.*-windows-amd64\\.zip$"
+  windows/arm64:
+    - "^ccache-storage-redis-.*-windows-arm64\\.zip$"
+
+asset_type:
+  type: archive
+  # Every archive wraps its payload in `ccache-storage-redis-<version>-<os>-<arch>/`
+  # with `ccache-storage-redis` / `ccache-storage-redis.exe` at that directory's root next to LICENSE, README.md
+  # and THIRD_PARTY_LICENSES.txt — no bin/. Peeling the wrapper puts the
+  # executable at the content root, which is why metadata.json's PATH is a bare
+  # ${installPath} and bin_scan stays off (inherited from ../mirror-base.yml).
+  strip_components: 1
+
+metadata:
+  default: metadata.json
+
+catalog:
+  logo: logo.svg
+
+versions:
+  # Floor = the oldest THREE-component tag. Upstream's two-component tags
+  # (v0.2, v0.1) never reach the pipeline: `ocx-mirror package pipeline plan`
+  # (2026-12-09, permissive AND strict tag_pattern, floors 0.0.1 / 0.1 / 0.1.0 /
+  # 0.2 / 0.9 / 0.10) planned only three-component versions (0.2.1), never one
+  # of those tags. So `min` cannot "include" them; it is set to the first
+  # three-component release so the intent is on the page. Always write a
+  # three-component floor: a bare two-component one is read STRICTER than
+  # "X.Y.0" (the jqlang/jq finding) — measured here: floor "0.2" returns
+  # nothing although 0.2.1 exist.
+  # CONSEQUENCE: a future upstream minor tagged without a patch (e.g. v0.11)
+  # stays invisible until upstream cuts its first patch release (v0.11.1).
+  min: "0.2.1"
+  new_per_run: 5
+  poll_interval: "25 3-23/6 * * *"
+
+tests:
+  # `script:` resolves from the REPOSITORY ROOT — unlike `metadata.default` and
+  # `catalog.logo` above, which resolve against this spec's own directory.
+  - name: smoke
+    script: ccache-storage-redis/tests/smoke.star
+
+annotations:
+  # From the Phase 1.5 license gate: GitHub's licence API reports MIT for
+  # ccache/ccache-storage-redis, matching the LICENSE shipped in every archive.
+  org.opencontainers.image.licenses: "MIT"
+
+announce:
+  # Spelled out, not derived from target.repository — the logical name and the
+  # physical path are related by convention only.
+  package: ccache/ccache-storage-redis
+  fork: ocx-contrib/index

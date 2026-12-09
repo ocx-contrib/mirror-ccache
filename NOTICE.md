@@ -13,6 +13,9 @@ and no endorsement is implied.
 | Package | GHCR path | Upstream SPDX |
 |---|---|---|
 | `ccache` | `ghcr.io/ocx-contrib/ccache/ccache` | `GPL-3.0-or-later` |
+| `ccache-storage-http` | `ghcr.io/ocx-contrib/ccache/ccache-storage-http` | `MIT` |
+| `ccache-storage-redis` | `ghcr.io/ocx-contrib/ccache/ccache-storage-redis` | `MIT` |
+| `ccache-storage-oci-os` | `ghcr.io/ocx-contrib/ccache/ccache-storage-oci-os` | `MIT` |
 
 ---
 
@@ -60,3 +63,69 @@ ccache mark.
 
 No modifications are made to any upstream artifact in this repository; they are
 republished byte-for-byte inside an OCX bundle.
+
+---
+
+## `ccache-storage-http`
+
+Upstream: <https://github.com/ccache/ccache-storage-http-go>
+Published to `ghcr.io/ocx-contrib/ccache/ccache-storage-http`.
+
+| Component | SPDX | Holder |
+|---|---|---|
+| ccache-storage-http-go (`ccache-storage-http`) | **MIT** | Copyright (c) 2026 Joel Rosdahl |
+
+Permissive. The id and holder are read off upstream's own
+[`LICENSE`](https://github.com/ccache/ccache-storage-http-go/blob/main/LICENSE) ("MIT License",
+as shipped inside every redistributed archive) and match GitHub's licence API.
+Every archive also ships `LICENSE`, `README.md` and `THIRD_PARTY_LICENSES.txt`
+(the licenses of the Go dependencies compiled into the binary) alongside the
+executable, and those files are carried into the OCX bundle unmodified.
+
+No modifications are made to any upstream artifact in this repository; they are
+republished byte-for-byte inside an OCX bundle. The package logo is the same
+OCX-authored "cc" lettermark as `ccache`'s — not an official ccache mark.
+
+---
+
+## `ccache-storage-redis`
+
+Upstream: <https://github.com/ccache/ccache-storage-redis>
+Published to `ghcr.io/ocx-contrib/ccache/ccache-storage-redis`.
+
+| Component | SPDX | Holder |
+|---|---|---|
+| ccache-storage-redis (`ccache-storage-redis`) | **MIT** | Copyright (c) 2026 Joel Rosdahl; Copyright (c) 2026 Anders F Björklund |
+
+Permissive. The id and holder are read off upstream's own
+[`LICENSE`](https://github.com/ccache/ccache-storage-redis/blob/main/LICENSE) ("MIT License",
+as shipped inside every redistributed archive) and match GitHub's licence API.
+Every archive also ships `LICENSE`, `README.md` and `THIRD_PARTY_LICENSES.txt`
+(the licenses of the Go dependencies compiled into the binary) alongside the
+executable, and those files are carried into the OCX bundle unmodified.
+
+No modifications are made to any upstream artifact in this repository; they are
+republished byte-for-byte inside an OCX bundle. The package logo is the same
+OCX-authored "cc" lettermark as `ccache`'s — not an official ccache mark.
+
+---
+
+## `ccache-storage-oci-os`
+
+Upstream: <https://github.com/ccache/ccache-storage-oci-os>
+Published to `ghcr.io/ocx-contrib/ccache/ccache-storage-oci-os`.
+
+| Component | SPDX | Holder |
+|---|---|---|
+| ccache-storage-oci-os (`ccache-storage-oci-os`) | **MIT** | Copyright (c) 2026 Gregor Jasny |
+
+Permissive. The id and holder are read off upstream's own
+[`LICENSE`](https://github.com/ccache/ccache-storage-oci-os/blob/main/LICENSE) ("MIT License",
+as shipped inside every redistributed archive) and match GitHub's licence API.
+Every archive also ships `LICENSE`, `README.md` and `THIRD_PARTY_LICENSES.txt`
+(the licenses of the Go dependencies compiled into the binary) alongside the
+executable, and those files are carried into the OCX bundle unmodified.
+
+No modifications are made to any upstream artifact in this repository; they are
+republished byte-for-byte inside an OCX bundle. The package logo is the same
+OCX-authored "cc" lettermark as `ccache`'s — not an official ccache mark.

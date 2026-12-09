@@ -1,11 +1,14 @@
 # mirror-ccache
 
-OCX mirror for [ccache](https://github.com/ccache/ccache). One repository, one
-spec directory per package.
+OCX mirror for [ccache](https://github.com/ccache/ccache) and its remote storage
+helpers. One repository, one spec directory per package.
 
 | Package | Spec | Publishes to | Announced as | Upstream SPDX |
 |---|---|---|---|---|
 | [ccache](https://github.com/ccache/ccache) | [`ccache/mirror.yml`](ccache/mirror.yml) | `ghcr.io/ocx-contrib/ccache/ccache` | `ocx.sh/ccache/ccache` | `GPL-3.0-or-later` |
+| [ccache-storage-http-go](https://github.com/ccache/ccache-storage-http-go) | [`ccache-storage-http/mirror.yml`](ccache-storage-http/mirror.yml) | `ghcr.io/ocx-contrib/ccache/ccache-storage-http` | `ocx.sh/ccache/ccache-storage-http` | `MIT` |
+| [ccache-storage-redis](https://github.com/ccache/ccache-storage-redis) | [`ccache-storage-redis/mirror.yml`](ccache-storage-redis/mirror.yml) | `ghcr.io/ocx-contrib/ccache/ccache-storage-redis` | `ocx.sh/ccache/ccache-storage-redis` | `MIT` |
+| [ccache-storage-oci-os](https://github.com/ccache/ccache-storage-oci-os) | [`ccache-storage-oci-os/mirror.yml`](ccache-storage-oci-os/mirror.yml) | `ghcr.io/ocx-contrib/ccache/ccache-storage-oci-os` | `ocx.sh/ccache/ccache-storage-oci-os` | `MIT` |
 
 Each upstream release is discovered, re-bundled, smoke-tested per
 `(version, platform)` and only then pushed with cascade tags, after which the
@@ -19,7 +22,8 @@ result is announced into the OCX index.
 
 ```
 mirror-base.yml         repo-wide policy every spec inherits via `extends:`
-ccache/
+<package>/              ccache, ccache-storage-http, ccache-storage-redis,
+│                       ccache-storage-oci-os
 ├── mirror.yml          the spec — never at the repo root
 ├── metadata.json       bundle interface
 ├── CATALOG.md          → ocx package describe
@@ -56,7 +60,26 @@ macOS is one **universal** Mach-O per release (`ccache-<v>-darwin.tar.gz`
 carries both slices), so both darwin keys resolve to the same asset and the
 `darwin/amd64` leg runs under `arch -x86_64` to force the Intel slice.
 
-The version floor is `4.13.1`: `v4.13` is tagged without a patch segment (so
+### Storage helpers
+
+`ccache-storage-http`, `ccache-storage-redis` and `ccache-storage-oci-os` are the
+Go [remote storage helpers](https://ccache.dev/storage-helpers.html) ccache
+(4.13+) spawns on demand. Each is one fully static executable per platform
+(measured on linux amd64 and arm64: no `PT_INTERP`, no `DT_NEEDED`), so the
+Linux keys are bare, and the darwin assets are thin per-arch Mach-O (the
+`darwin/amd64` leg's `arch -x86_64` just runs the Intel binary under Rosetta).
+Archives wrap one directory holding the executable, `LICENSE`, `README.md` and
+`THIRD_PARTY_LICENSES.txt`, so the shape matches `ccache/`: `strip_components: 1`,
+bare `${installPath}`, `binaries` hand-listed.
+
+Upstream tags minors without a patch segment (`v0.10`, `v0.2`, `v0.1`), and
+`ocx-mirror` never plans a two-component version at any `versions.min`. Those
+tags are not published; the first mirrored release of each helper is its first
+three-component one, and **a future upstream minor stays invisible until its
+first patch release**. Each smoke test drives the helper the way ccache starts
+it (`CRSH_*` environment) with a 1 s idle timeout and asserts the clean exit.
+
+The version floor of `ccache` is `4.13.1`: `v4.13` is tagged without a patch segment (so
 the three-segment tag pattern skips it), and the `-musl-static` asset layout
 does not exist below it.
 
@@ -64,13 +87,17 @@ does not exist below it.
 
 | File | Edit | Regenerate after |
 |------|------|------------------|
-| `mirror-base.yml`, `ccache/mirror.yml` | hand | yes — see below |
-| `ccache/{metadata.json,CATALOG.md,logo.*}` | hand | — |
-| `ccache/tests/smoke.star` | hand | — |
+| `mirror-base.yml`, `<package>/mirror.yml` | hand | yes — see below |
+| `<package>/{metadata.json,CATALOG.md,logo.*}` | hand | — |
+| `<package>/tests/smoke.star` | hand | — |
 | `.github/workflows/*.yml` | **generated — never hand-edit** | re-run when a spec changes |
 
 ```bash
-ocx-mirror package pipeline generate ci --spec ccache/mirror.yml
+ocx-mirror package pipeline generate ci \
+  --spec ccache/mirror.yml \
+  --spec ccache-storage-http/mirror.yml \
+  --spec ccache-storage-redis/mirror.yml \
+  --spec ccache-storage-oci-os/mirror.yml
 ```
 
 **Name every spec.** `--spec` *appends* rather than replaces, so a command
@@ -111,4 +138,5 @@ run's own `GITHUB_TOKEN` — no registry secret needed.)
 Apache-2.0 — see [`LICENSE`](LICENSE). Upstream assets are out of scope; each
 package's redistribution license is recorded in [`NOTICE.md`](NOTICE.md).
 ccache is **GPL-3.0-or-later**, so `NOTICE.md` also carries the per-version
-Corresponding Source pointer GPLv3 §6(d) requires.
+Corresponding Source pointer GPLv3 §6(d) requires. The three storage helpers are
+**MIT**.
